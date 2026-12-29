@@ -1,6 +1,7 @@
 use std::env;
 use std::fs;
 use std::process;
+use std::error::Error;
 
 struct Config {
     query: String,
@@ -18,6 +19,13 @@ impl Config {
     }
     
 }
+
+fn run(config: Config) -> Result<(), Box<dyn Error>> {
+    let content = fs::read_to_string(config.filename)?;
+    println!("With content:\n{content}");
+    Ok(())
+}
+
 fn main() {
     let args: Vec<String> = env::args().collect();
     let config = Config::build(&args).unwrap_or_else(|err| {
@@ -28,6 +36,9 @@ fn main() {
     println!("Searching for '{}'", config.query);
     println!("In file '{}'", config.filename);
     println!("========================================");
-    let content = fs::read_to_string(config.filename).expect("Something went wrong reading the file");
-    println!("With content:\n{content}");
+    
+    if let Err(e) = run(config) {
+        println!("Application error: {e}");
+        process::exit(1);
+    }
 }
