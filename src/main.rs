@@ -2,11 +2,12 @@ use std::env;
 use std::fs;
 use std::process;
 use std::error::Error;
-use minigrep::search;
+use minigrep::{search, search_case_insensitive};
 
 struct Config {
     query: String,
     filename: String,
+    ignore_case: bool,
 }
 
 impl Config {
@@ -16,14 +17,20 @@ impl Config {
         }
         let query = String::from(&args[1]);
         let filename = String::from(&args[2]);
-        Ok(Config{query, filename})
+        let ignore_case = env::var("IGNORE_CASE").is_ok();
+        Ok(Config{query, filename, ignore_case})
     }
     
 }
 
 fn run(config: Config) -> Result<(), Box<dyn Error>> {
-    let content = fs::read_to_string(config.filename)?;
-    for line in search(&config.query, &content) {
+    let contents = fs::read_to_string(config.filename)?;
+    let results = if config.ignore_case {
+        search_case_insensitive(&config.query, &contents)
+    } else {
+        search(&config.query, &contents)
+    };
+    for line in results {
         println!("{line}");
     }
     Ok(())
@@ -32,7 +39,7 @@ fn run(config: Config) -> Result<(), Box<dyn Error>> {
 fn main() {
     let args: Vec<String> = env::args().collect();
     let config = Config::build(&args).unwrap_or_else(|err| {
-        println!("Problem parsing arguments: {err}");
+        eprintln!("Problem parsing arguments: {err}");
         process::exit(1);
     });
 
@@ -41,7 +48,7 @@ fn main() {
     println!("========================================");
     
     if let Err(e) = run(config) {
-        println!("Application error: {e}");
+        eprintln!("Application error: {e}");
         process::exit(1);
     }
 }
