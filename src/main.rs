@@ -2,6 +2,7 @@ use std::env;
 use std::fs;
 use std::process;
 use std::error::Error;
+use minigrep::search;
 
 struct Config {
     query: String,
@@ -22,7 +23,9 @@ impl Config {
 
 fn run(config: Config) -> Result<(), Box<dyn Error>> {
     let content = fs::read_to_string(config.filename)?;
-    println!("With content:\n{content}");
+    for line in search(&config.query, &content) {
+        println!("{line}");
+    }
     Ok(())
 }
 
